@@ -2897,3 +2897,32 @@ section {
   transition: border-color 0.15s, color 0.15s;
 }
 .sn-board-empty:hover { border-color: var(--color-primary); color: var(--color-primary); }
+
+/* ── Giveaway client search dropdown ─────────────────────────────── */
+.gw-client-dropdown {
+  position: absolute;
+  top: calc(100% + 2px);
+  left: 0; right: 0;
+  background: var(--color-bg, #fff);
+  border: 1px solid var(--color-border, #e5e7eb);
+  border-radius: 10px;
+  box-shadow: 0 8px 24px rgba(0,0,0,0.12);
+  z-index: 50;
+  overflow: hidden;
+}
+.gw-client-option {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.1rem;
+  width: 100%;
+  background: none;
+  border: none;
+  border-bottom: 1px solid var(--color-border, #f3f4f6);
+  padding: 0.6rem 0.9rem;
+  cursor: pointer;
+  text-align: left;
+  transition: background 0.1s;
+}
+.gw-client-option:last-child { border-bottom: none; }
+.gw-client-option:hover { background: color-mix(in srgb, var(--color-primary) 8%, transparent); }
