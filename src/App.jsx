@@ -17,6 +17,7 @@ import CatalogPage from "./pages/CatalogPage";
 import MembershipsPage from "./pages/MembershipsPage";
 import CombosPage from "./pages/CombosPage";
 import GiveawayPage from "./pages/GiveawayPage";
+import ScoreTrackerPage from "./pages/ScoreTrackerPage";
 
 function LandingPage({ onDashboard }) {
   return (
@@ -77,6 +78,7 @@ function AppInner() {
         <Route path="/precios/membresias" element={<MembershipsPage onDashboard={() => setView("dashboard")} />} />
         <Route path="/precios/combos" element={<CombosPage onDashboard={() => setView("dashboard")} />} />
         <Route path="/sorteo" element={<GiveawayPage onDashboard={() => setView("dashboard")} />} />
+        <Route path="/puntos" element={<ScoreTrackerPage onDashboard={() => setView("dashboard")} />} />
         <Route path="*" element={<LandingPage onDashboard={() => setView("dashboard")} />} />
       </Routes>
       {resetPassword && <ResetPasswordModal onClose={() => setResetPassword(false)} />}
