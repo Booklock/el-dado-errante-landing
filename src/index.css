@@ -3228,3 +3228,116 @@ section {
   .tracker-score-pill { min-width: 55px; padding: 0.3rem 0.5rem; }
   .tracker-score-pill-total { font-size: 1rem; }
 }
+
+/* ── Score Tracker: bonus cards & Flip 7 additions ─────────────────────── */
+.score-formula {
+  font-size: 0.65rem;
+  opacity: 0.85;
+  font-weight: 500;
+  letter-spacing: 0.01em;
+}
+
+.score-flip7-banner {
+  background: linear-gradient(90deg, #f59e0b, #f97316);
+  color: #fff;
+  font-weight: 800;
+  font-size: 0.9rem;
+  text-align: center;
+  padding: 0.4rem 0.5rem;
+  animation: flip7-pulse 1s ease-in-out infinite alternate;
+}
+@keyframes flip7-pulse {
+  from { opacity: 0.85; }
+  to   { opacity: 1; box-shadow: 0 0 8px rgba(249,115,22,0.5); }
+}
+
+.score-player-col.flip7-winner {
+  border: 2px solid #f59e0b;
+  box-shadow: 0 0 12px rgba(245,158,11,0.3);
+}
+
+/* Bonus counter row */
+.score-bonus-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding: 0.3rem 0.6rem 0.2rem;
+  border-top: 1px solid var(--color-border, #f3f4f6);
+}
+
+.score-bonus-item {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.score-bonus-chip {
+  font-size: 0.72rem;
+  font-weight: 700;
+  padding: 0.18rem 0.45rem;
+  border-radius: 20px;
+  background: var(--color-bg, #f9fafb);
+  border: 1px solid var(--color-border, #e5e7eb);
+  color: var(--color-text-soft);
+}
+.score-bonus-chip.active {
+  background: #10b981;
+  border-color: #10b981;
+  color: #fff;
+}
+
+.score-bonus-count {
+  font-size: 0.7rem;
+  font-weight: 800;
+  color: #10b981;
+  min-width: 16px;
+  text-align: center;
+}
+
+.score-bonus-plus,
+.score-bonus-minus {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  border: 1px solid var(--color-border, #e5e7eb);
+  background: var(--color-bg, #fff);
+  font-size: 0.8rem;
+  font-weight: 700;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--color-text);
+  line-height: 1;
+  padding: 0;
+  flex-shrink: 0;
+}
+.score-bonus-plus:hover  { background: #10b981; border-color: #10b981; color: #fff; }
+.score-bonus-minus:hover { background: #ef4444; border-color: #ef4444; color: #fff; }
+
+/* ×2 multiplier chip */
+.score-special-chip.multiplier {
+  font-weight: 800;
+  font-size: 0.8rem;
+  border: 2px solid #f59e0b;
+  color: #f59e0b;
+}
+.score-special-chip.multiplier.selected {
+  background: #f59e0b;
+  color: #fff;
+}
+
+/* Flip 7 confirm button */
+.btn-flip7 {
+  background: linear-gradient(90deg, #f59e0b, #f97316);
+  color: #fff;
+  border: none;
+  border-radius: 10px;
+  font-weight: 700;
+  cursor: pointer;
+  animation: flip7-pulse 1s ease-in-out infinite alternate;
+}
+
+/* Mini bonus/multiplier chips in round summary */
+.score-card-mini.bonus     { background: #10b981; }
+.score-card-mini.multiplier { background: #f59e0b; }
