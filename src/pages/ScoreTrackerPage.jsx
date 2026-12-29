@@ -8,6 +8,7 @@ import { useCurrentClient } from "../hooks/useCurrentClient";
 const FLIP7 = {
   name: "Flip 7",
   icon: "🃏",
+  gameType: "cards",
   maxPlayers: 8,
   winTarget: 200,
   numberCards: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12],
@@ -18,8 +19,8 @@ const FLIP7 = {
     { id: "plus8",  label: "+8",  points: 8 },
     { id: "plus10", label: "+10", points: 10 },
   ],
-  hasMultiplier: true,  // ×2 card
-  flip7Bonus: 15,       // bonus for 7 unique number cards
+  hasMultiplier: true,
+  flip7Bonus: 15,
   specialCards: [
     { id: "flip3",  label: "Flip 3",    icon: "🔄" },
     { id: "freeze", label: "Freeze",    icon: "🧊" },
@@ -27,53 +28,102 @@ const FLIP7 = {
   ],
 };
 
-const GAMES = { flip7: FLIP7 };
+// ── Skull King config ─────────────────────────────────────────────────────────
+const SKULL_KING = {
+  name: "Skull King",
+  icon: "💀",
+  gameType: "bid",
+  maxPlayers: 6,
+  winTarget: null,
+  totalRounds: 10,
+  bonuses: [
+    { id: "sk_mermaid", label: "SK capturado por Sirena", icon: "🧜‍♀️", points: 40, type: "toggle" },
+    { id: "sk_pirate",  label: "Piratas cap. por SK",     icon: "🏴‍☠️", points: 30, type: "counter" },
+  ],
+  extendedBonuses: [
+    { id: "black14", label: "Cartas 14 negras", icon: "⚫", points: 10, type: "counter" },
+  ],
+};
+
+const GAMES = { flip7: FLIP7, "skull-king": SKULL_KING };
 
 const PLAYER_COLORS = ["#f59e0b","#ef4444","#3b82f6","#10b981","#8b5cf6","#ec4899","#f97316","#06b6d4"];
 
-function initRoundState(playerCount) {
+// ── Round state init ──────────────────────────────────────────────────────────
+function initRoundState(playerCount, game) {
+  if (game.gameType === "bid") {
+    return Array.from({ length: playerCount }, () => ({ bid: 0, won: 0, bonuses: {} }));
+  }
   return Array.from({ length: playerCount }, () => ({
     cards: [], bonus: {}, x2: false, specials: [], busted: false,
   }));
 }
 
 // ── Scoring ───────────────────────────────────────────────────────────────────
-function calcPoints(state, game) {
+function calcPoints(state, game, roundNumber = 1) {
+  if (game.gameType === "bid") {
+    const { bid, won, bonuses } = state;
+    const madeBid = bid === 0 ? won === 0 : bid === won;
+    let base;
+    if (bid === 0) {
+      base = won === 0 ? 10 * roundNumber : -10 * roundNumber;
+    } else {
+      base = bid === won ? 20 * bid : -10 * Math.abs(bid - won);
+    }
+    let bonus = 0;
+    if (madeBid) {
+      if (bonuses?.sk_mermaid) bonus += 40;
+      bonus += (bonuses?.sk_pirate ?? 0) * 30;
+      bonus += (bonuses?.black14 ?? 0) * 10;
+    }
+    return base + bonus;
+  }
+
+  // Flip 7
   if (state.busted) return 0;
-  const numSum  = state.cards.reduce((s, c) => s + c, 0);
+  const numSum   = state.cards.reduce((s, c) => s + c, 0);
   const bonusSum = Object.entries(state.bonus ?? {}).reduce((s, [id, cnt]) => {
     const card = game.bonusCards?.find(b => b.id === id);
     return s + (card?.points ?? 0) * cnt;
   }, 0);
-  const isFlip7  = new Set(state.cards).size === 7 && state.cards.length === 7;
-  const base     = (numSum + bonusSum) * (state.x2 ? 2 : 1);
+  const isFlip7 = new Set(state.cards).size === 7 && state.cards.length === 7;
+  const base    = (numSum + bonusSum) * (state.x2 ? 2 : 1);
   return base + (isFlip7 ? (game.flip7Bonus ?? 0) : 0);
 }
 
-function scoreFormula(state, game) {
+function flip7Formula(state, game) {
   if (state.busted) return "✕ Eliminado";
-  const numSum  = state.cards.reduce((s, c) => s + c, 0);
+  const numSum   = state.cards.reduce((s, c) => s + c, 0);
   const bonusSum = Object.entries(state.bonus ?? {}).reduce((s, [id, cnt]) => {
     const card = game.bonusCards?.find(b => b.id === id);
     return s + (card?.points ?? 0) * cnt;
   }, 0);
-  const isFlip7  = new Set(state.cards).size === 7 && state.cards.length === 7;
-  const parts = [];
-  if (numSum > 0 || state.cards.length > 0) parts.push(`${numSum}`);
-  if (bonusSum > 0) parts.push(`+${bonusSum}`);
-  let formula = parts.join(" ") || "0";
-  if (state.x2) formula = `(${formula.replace(/^\+/, "")}) ×2`;
-  if (isFlip7) formula += ` +${game.flip7Bonus}🎉`;
-  return formula;
+  const isFlip7 = new Set(state.cards).size === 7 && state.cards.length === 7;
+  let f = `${numSum}`;
+  if (bonusSum > 0) f += `+${bonusSum}`;
+  if (state.x2) f = `(${f}) ×2`;
+  if (isFlip7) f += ` +${game.flip7Bonus}🎉`;
+  return f;
 }
 
 // ── Storage ───────────────────────────────────────────────────────────────────
 const LS_KEY = "dado_tracker_session";
-function saveLocal(s)  { try { localStorage.setItem(LS_KEY, JSON.stringify(s)); } catch {} }
-function loadLocal()   { try { return JSON.parse(localStorage.getItem(LS_KEY) ?? "null"); } catch { return null; } }
-function clearLocal()  { try { localStorage.removeItem(LS_KEY); } catch {} }
+function saveLocal(s) { try { localStorage.setItem(LS_KEY, JSON.stringify(s)); } catch {} }
+function loadLocal()  { try { return JSON.parse(localStorage.getItem(LS_KEY) ?? "null"); } catch { return null; } }
+function clearLocal() { try { localStorage.removeItem(LS_KEY); } catch {} }
 
-// ── BonusCounter ──────────────────────────────────────────────────────────────
+// ── Stepper ───────────────────────────────────────────────────────────────────
+function Stepper({ value, min, max, onChange, disabled }) {
+  return (
+    <div className="sk-stepper">
+      <button type="button" onClick={() => onChange(Math.max(min, value - 1))} disabled={disabled || value <= min}>−</button>
+      <span className="sk-stepper-val">{value}</span>
+      <button type="button" onClick={() => onChange(Math.min(max, value + 1))} disabled={disabled || value >= max}>+</button>
+    </div>
+  );
+}
+
+// ── BonusCounter (Flip 7) ─────────────────────────────────────────────────────
 function BonusCounter({ card, count, onChange, disabled }) {
   return (
     <div className="score-bonus-item">
@@ -87,38 +137,118 @@ function BonusCounter({ card, count, onChange, disabled }) {
   );
 }
 
-// ── PlayerColumn ──────────────────────────────────────────────────────────────
-function PlayerColumn({ player, state, onChange, game, roundDone }) {
+// ── Skull King player column ──────────────────────────────────────────────────
+function SkullKingPlayerColumn({ player, state, onChange, game, roundDone, roundNumber, extended }) {
+  const { bid, won, bonuses } = state;
+  const madeBid   = bid === 0 ? won === 0 : bid === won;
+  const pts       = calcPoints(state, game, roundNumber);
+  const allBonuses = [...(game.bonuses ?? []), ...(extended ? (game.extendedBonuses ?? []) : [])];
+
+  function setBid(v)       { onChange({ ...state, bid: v }); }
+  function setWon(v)       { onChange({ ...state, won: v }); }
+  function setBonus(id, v) { onChange({ ...state, bonuses: { ...bonuses, [id]: v } }); }
+
+  const statusColor = !roundDone ? "var(--color-border)" : madeBid ? "#10b981" : "#ef4444";
+  const statusLabel = madeBid ? "✅" : "✕";
+
+  return (
+    <div className={`score-player-col sk-player-col${roundDone ? (madeBid ? " sk-made" : " sk-missed") : ""}`}
+         style={{ borderTop: `3px solid ${player.color}` }}>
+      <div className="score-player-header" style={{ background: player.color }}>
+        <span className="score-player-name">{player.name}</span>
+        <span className="score-player-pts">{roundDone ? (pts >= 0 ? `+${pts}` : pts) : pts}</span>
+      </div>
+
+      {!roundDone ? (
+        <div className="sk-inputs">
+          <div className="sk-input-row">
+            <label>Aposté</label>
+            <Stepper value={bid} min={0} max={roundNumber} onChange={setBid} />
+          </div>
+          <div className="sk-input-row">
+            <label>Gané</label>
+            <Stepper value={won} min={0} max={roundNumber} onChange={setWon} />
+          </div>
+
+          {allBonuses.length > 0 && (
+            <div className="sk-bonus-section">
+              <span className="sk-bonus-label">Bonus</span>
+              {allBonuses.map(b => (
+                <div key={b.id} className="sk-bonus-row">
+                  <span>{b.icon} {b.label}</span>
+                  {b.type === "toggle" ? (
+                    <button
+                      type="button"
+                      className={`sk-bonus-toggle${bonuses[b.id] ? " active" : ""}`}
+                      onClick={() => setBonus(b.id, !bonuses[b.id])}
+                    >
+                      {bonuses[b.id] ? `✓ +${b.points}` : `+${b.points}`}
+                    </button>
+                  ) : (
+                    <div style={{ display: "flex", alignItems: "center", gap: "0.3rem" }}>
+                      <Stepper value={bonuses[b.id] ?? 0} min={0} max={10} onChange={v => setBonus(b.id, v)} />
+                      {(bonuses[b.id] ?? 0) > 0 && (
+                        <span style={{ fontSize: "0.75rem", color: "#10b981", fontWeight: 700 }}>
+                          +{(bonuses[b.id] ?? 0) * b.points}
+                        </span>
+                      )}
+                    </div>
+                  )}
+                </div>
+              ))}
+            </div>
+          )}
+
+          <div className="sk-result-preview" style={{ color: madeBid ? "#10b981" : "#ef4444" }}>
+            {bid === won && bid === 0
+              ? `✅ Cero exacto → +${10 * roundNumber}`
+              : madeBid
+                ? `✅ ${bid}/${won} → +${20 * bid}${pts > 20 * bid ? ` +${pts - 20 * bid} bonus` : ""}`
+                : bid === 0 && won > 0
+                  ? `✕ Rompiste el cero → −${10 * roundNumber}`
+                  : `✕ ${bid} apostadas, ${won} ganadas → −${10 * Math.abs(bid - won)}`}
+          </div>
+        </div>
+      ) : (
+        <div className="sk-round-done">
+          <span style={{ fontSize: "1.5rem" }}>{statusLabel}</span>
+          <div style={{ fontSize: "0.82rem", color: "var(--color-text-soft)" }}>
+            {bid} apostadas · {won} ganadas
+          </div>
+          {Object.entries(bonuses ?? {}).some(([, v]) => v && v !== 0) && (
+            <div style={{ fontSize: "0.78rem", color: "#f59e0b" }}>
+              {allBonuses.filter(b => bonuses[b.id]).map(b => `${b.icon} +${b.type === "toggle" ? b.points : (bonuses[b.id] * b.points)}`).join("  ")}
+            </div>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
+// ── Flip 7 player column ──────────────────────────────────────────────────────
+function Flip7PlayerColumn({ player, state, onChange, game, roundDone }) {
   const { cards, bonus, x2, specials, busted } = state;
   const hasDuplicate = cards.length !== new Set(cards).size;
-  const isFlip7 = !busted && new Set(cards).size === 7 && cards.length === 7;
-  const pts = calcPoints(state, game);
-  const formula = scoreFormula(state, game);
+  const isFlip7  = !busted && new Set(cards).size === 7 && cards.length === 7;
+  const pts      = calcPoints(state, game);
+  const formula  = flip7Formula(state, game);
   const cardCounts = cards.reduce((acc, c) => { acc[c] = (acc[c] ?? 0) + 1; return acc; }, {});
 
   function toggleNumber(n) {
     if (busted) return;
     const idx = cards.indexOf(n);
-    const next = idx === -1 ? [...cards, n] : cards.filter((_, i) => i !== idx);
-    onChange({ ...state, cards: next });
+    onChange({ ...state, cards: idx === -1 ? [...cards, n] : cards.filter((_, i) => i !== idx) });
   }
-
-  function setBonus(id, cnt) {
-    onChange({ ...state, bonus: { ...bonus, [id]: Math.max(0, cnt) } });
-  }
-
+  function setBonus(id, cnt) { onChange({ ...state, bonus: { ...bonus, [id]: Math.max(0, cnt) } }); }
   function toggleSpecial(id) {
     if (busted) return;
     const has = specials.includes(id);
     onChange({ ...state, specials: has ? specials.filter(s => s !== id) : [...specials, id] });
   }
-
   function toggleBust() {
-    if (!busted) {
-      onChange({ ...state, busted: true, cards: [], bonus: {}, x2: false, specials: [] });
-    } else {
-      onChange({ ...state, busted: false });
-    }
+    if (!busted) onChange({ ...state, busted: true, cards: [], bonus: {}, x2: false, specials: [] });
+    else onChange({ ...state, busted: false });
   }
 
   return (
@@ -127,7 +257,7 @@ function PlayerColumn({ player, state, onChange, game, roundDone }) {
         <span className="score-player-name">{player.name}</span>
         <div style={{ textAlign: "right" }}>
           <span className="score-player-pts">{pts}</span>
-          {!roundDone && !busted && (numSum(state) > 0 || bonusTotal(state, game) > 0 || x2 || isFlip7) && (
+          {!roundDone && !busted && (cards.length > 0 || Object.values(bonus ?? {}).some(v => v > 0) || x2 || isFlip7) && (
             <div className="score-formula">{formula}</div>
           )}
         </div>
@@ -139,53 +269,37 @@ function PlayerColumn({ player, state, onChange, game, roundDone }) {
 
       {!roundDone && (
         <>
-          {/* Number cards */}
           <div className="score-cards-grid">
             {game.numberCards.map(n => (
-              <button
-                key={n}
-                type="button"
+              <button key={n} type="button"
                 className={`score-card-chip${cards.includes(n) ? " selected" : ""}${cardCounts[n] > 1 ? " duplicate" : ""}`}
-                onClick={() => toggleNumber(n)}
-              >
+                onClick={() => toggleNumber(n)}>
                 {n}
               </button>
             ))}
           </div>
 
-          {/* Bonus cards (+2 ... +10) */}
           {game.bonusCards?.length > 0 && (
             <div className="score-bonus-row">
               {game.bonusCards.map(bc => (
-                <BonusCounter
-                  key={bc.id}
-                  card={bc}
-                  count={bonus[bc.id] ?? 0}
-                  onChange={cnt => setBonus(bc.id, cnt)}
-                  disabled={busted}
-                />
+                <BonusCounter key={bc.id} card={bc} count={bonus[bc.id] ?? 0}
+                  onChange={cnt => setBonus(bc.id, cnt)} disabled={busted} />
               ))}
             </div>
           )}
 
-          {/* ×2 multiplier + special action cards */}
           <div className="score-specials-row">
             {game.hasMultiplier && (
-              <button
-                type="button"
+              <button type="button"
                 className={`score-special-chip multiplier${x2 ? " selected" : ""}`}
-                onClick={() => !busted && onChange({ ...state, x2: !x2 })}
-              >
+                onClick={() => !busted && onChange({ ...state, x2: !x2 })}>
                 ×2
               </button>
             )}
             {game.specialCards.map(s => (
-              <button
-                key={s.id}
-                type="button"
+              <button key={s.id} type="button"
                 className={`score-special-chip${specials.includes(s.id) ? " selected" : ""}`}
-                onClick={() => toggleSpecial(s.id)}
-              >
+                onClick={() => toggleSpecial(s.id)}>
                 {s.icon} {s.label}
               </button>
             ))}
@@ -195,11 +309,9 @@ function PlayerColumn({ player, state, onChange, game, roundDone }) {
             <p className="score-dup-warning">⚠️ Carta duplicada — ¿eliminado?</p>
           )}
 
-          <button
-            type="button"
+          <button type="button"
             className={`score-bust-btn${busted ? " active" : ""}`}
-            onClick={toggleBust}
-          >
+            onClick={toggleBust}>
             {busted ? "✕ Eliminado" : "Marcar eliminado"}
           </button>
         </>
@@ -220,7 +332,6 @@ function PlayerColumn({ player, state, onChange, game, roundDone }) {
                   )) : [];
                 })}
                 {x2 && <span className="score-card-mini multiplier">×2</span>}
-                {cards.length === 0 && <span style={{ color: "var(--color-text-soft)", fontSize: "0.8rem" }}>Sin cartas</span>}
               </div>
               <span className="score-round-pts">+{pts}</span>
             </>
@@ -231,26 +342,19 @@ function PlayerColumn({ player, state, onChange, game, roundDone }) {
   );
 }
 
-function numSum(state) { return state.cards.reduce((s, c) => s + c, 0); }
-function bonusTotal(state, game) {
-  return Object.entries(state.bonus ?? {}).reduce((s, [id, cnt]) => {
-    const card = game.bonusCards?.find(b => b.id === id);
-    return s + (card?.points ?? 0) * cnt;
-  }, 0);
-}
-
 // ── Main page ─────────────────────────────────────────────────────────────────
 export default function ScoreTrackerPage({ onDashboard }) {
   const { session } = useCurrentClient();
-  const [phase, setPhase]           = useState("setup");
-  const [gameKey, setGameKey]       = useState("flip7");
+  const [phase, setPhase]             = useState("setup");
+  const [gameKey, setGameKey]         = useState("flip7");
   const [playerCount, setPlayerCount] = useState(2);
   const [playerNames, setPlayerNames] = useState(["", ""]);
-  const [players, setPlayers]       = useState([]);
-  const [rounds, setRounds]         = useState([]);
-  const [roundState, setRoundState] = useState([]);
-  const [sessionId, setSessionId]   = useState(null);
-  const [history, setHistory]       = useState([]);
+  const [extended, setExtended]       = useState(false); // Skull King expansion
+  const [players, setPlayers]         = useState([]);
+  const [rounds, setRounds]           = useState([]);
+  const [roundState, setRoundState]   = useState([]);
+  const [sessionId, setSessionId]     = useState(null);
+  const [history, setHistory]         = useState([]);
   const [showHistory, setShowHistory] = useState(false);
 
   const game = GAMES[gameKey];
@@ -260,8 +364,9 @@ export default function ScoreTrackerPage({ onDashboard }) {
     if (local?.phase === "playing") {
       setPlayers(local.players);
       setRounds(local.rounds);
-      setRoundState(local.roundState ?? initRoundState(local.players.length));
+      setRoundState(local.roundState ?? initRoundState(local.players.length, GAMES[local.gameKey ?? "flip7"]));
       setGameKey(local.gameKey ?? "flip7");
+      setExtended(local.extended ?? false);
       setSessionId(local.sessionId ?? null);
       setPhase("playing");
     }
@@ -300,9 +405,10 @@ export default function ScoreTrackerPage({ onDashboard }) {
 
   function startGame() {
     const p = playerNames.map((name, i) => ({ name: name.trim() || `Jugador ${i + 1}`, color: PLAYER_COLORS[i] }));
-    setPlayers(p); setRounds([]); setRoundState(initRoundState(p.length)); setSessionId(null);
+    const rs = initRoundState(p.length, game);
+    setPlayers(p); setRounds([]); setRoundState(rs); setSessionId(null);
     setPhase("playing");
-    saveLocal({ phase: "playing", gameKey, players: p, rounds: [], roundState: initRoundState(p.length), sessionId: null });
+    saveLocal({ phase: "playing", gameKey, players: p, rounds: [], roundState: rs, sessionId: null, extended });
   }
 
   function updateRoundState(playerIdx, state) {
@@ -310,22 +416,26 @@ export default function ScoreTrackerPage({ onDashboard }) {
   }
 
   async function confirmRound() {
+    const roundNumber = rounds.length + 1;
     const scores = roundState.map(s => ({
-      cards: s.cards, bonus: s.bonus ?? {}, x2: s.x2 ?? false,
-      specials: s.specials, busted: s.busted,
-      points: calcPoints(s, game),
+      ...s,
+      points: calcPoints(s, game, roundNumber),
     }));
     const newRounds = [...rounds, { scores }];
     const newTotals = players.map((_, pi) => newRounds.reduce((sum, r) => sum + (r.scores[pi]?.points ?? 0), 0));
-    const finished  = newTotals.some(t => t >= game.winTarget);
+
+    const isSkKing  = game.gameType === "bid";
+    const finished  = isSkKing
+      ? newRounds.length >= game.totalRounds
+      : newTotals.some(t => t >= (game.winTarget ?? Infinity));
     const winnerName = finished ? players[newTotals.indexOf(Math.max(...newTotals))].name : null;
 
     setRounds(newRounds);
-    const next = initRoundState(players.length);
+    const next = initRoundState(players.length, game);
     setRoundState(next);
 
     const sid = await upsertSession(newRounds, finished, winnerName);
-    saveLocal({ phase: finished ? "finished" : "playing", gameKey, players, rounds: newRounds, roundState: next, sessionId: sid });
+    saveLocal({ phase: finished ? "finished" : "playing", gameKey, players, rounds: newRounds, roundState: next, sessionId: sid, extended });
 
     if (finished) {
       setPhase("finished");
@@ -351,6 +461,7 @@ export default function ScoreTrackerPage({ onDashboard }) {
 
   // ── Setup ──────────────────────────────────────────────────────────────────
   if (phase === "setup") {
+    const isSkKing = game.gameType === "bid";
     return (
       <>
         <Navbar onDashboard={onDashboard} />
@@ -361,9 +472,10 @@ export default function ScoreTrackerPage({ onDashboard }) {
 
             <div className="form-group">
               <label>Juego</label>
-              <div style={{ display: "flex", gap: "0.5rem" }}>
+              <div style={{ display: "flex", gap: "0.5rem", flexWrap: "wrap" }}>
                 {Object.entries(GAMES).map(([k, g]) => (
-                  <button key={k} type="button" className={`filter-chip${gameKey === k ? " active" : ""}`} onClick={() => setGameKey(k)}>
+                  <button key={k} type="button" className={`filter-chip${gameKey === k ? " active" : ""}`}
+                    onClick={() => { setGameKey(k); setPlayerCount(Math.min(playerCount, g.maxPlayers)); }}>
                     {g.icon} {g.name}
                   </button>
                 ))}
@@ -373,8 +485,9 @@ export default function ScoreTrackerPage({ onDashboard }) {
             <div className="form-group">
               <label>Cantidad de jugadores</label>
               <div style={{ display: "flex", gap: "0.4rem", flexWrap: "wrap" }}>
-                {[2,3,4,5,6,7,8].map(n => (
-                  <button key={n} type="button" className={`filter-chip${playerCount === n ? " active" : ""}`} onClick={() => handlePlayerCountChange(n)}>{n}</button>
+                {[2,3,4,5,6,...(game.maxPlayers > 6 ? [7,8] : [])].map(n => (
+                  <button key={n} type="button" className={`filter-chip${playerCount === n ? " active" : ""}`}
+                    onClick={() => handlePlayerCountChange(n)}>{n}</button>
                 ))}
               </div>
             </div>
@@ -385,14 +498,27 @@ export default function ScoreTrackerPage({ onDashboard }) {
                 {Array.from({ length: playerCount }, (_, i) => (
                   <div key={i} style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
                     <span style={{ width: 12, height: 12, borderRadius: "50%", background: PLAYER_COLORS[i], flexShrink: 0 }} />
-                    <input value={playerNames[i] ?? ""} onChange={e => setPlayerNames(prev => { const n = [...prev]; n[i] = e.target.value; return n; })} placeholder={`Jugador ${i + 1}`} />
+                    <input value={playerNames[i] ?? ""} placeholder={`Jugador ${i + 1}`}
+                      onChange={e => setPlayerNames(prev => { const n = [...prev]; n[i] = e.target.value; return n; })} />
                   </div>
                 ))}
               </div>
             </div>
 
+            {isSkKing && (
+              <div className="form-group">
+                <label style={{ display: "flex", alignItems: "center", gap: "0.6rem", cursor: "pointer" }}>
+                  <input type="checkbox" checked={extended} onChange={e => setExtended(e.target.checked)}
+                    style={{ width: 16, height: 16, accentColor: "var(--color-primary)" }} />
+                  <span>Con expansión (Kraken, Ballena Blanca, cartas 14 negras)</span>
+                </label>
+              </div>
+            )}
+
             <p style={{ fontSize: "0.82rem", color: "var(--color-text-soft)", marginBottom: "1.5rem" }}>
-              Meta: {game.winTarget} pts · Cartas: 0–12 · 7 cartas únicas = +{game.flip7Bonus} bonus
+              {isSkKing
+                ? `${game.totalRounds} rondas · Gana quien tenga más puntos al final`
+                : `Meta: ${game.winTarget} pts · Cartas 0–12 · 7 únicas = +${game.flip7Bonus} bonus`}
             </p>
 
             {!session && (
@@ -405,8 +531,9 @@ export default function ScoreTrackerPage({ onDashboard }) {
 
             {session && history.length > 0 && (
               <div style={{ marginTop: "1.5rem" }}>
-                <button className="btn btn-secondary" style={{ width: "100%", fontSize: "0.85rem" }} onClick={() => setShowHistory(h => !h)}>
-                  {showHistory ? "▴" : "▾"} Historial de partidas ({history.length})
+                <button className="btn btn-secondary" style={{ width: "100%", fontSize: "0.85rem" }}
+                  onClick={() => setShowHistory(h => !h)}>
+                  {showHistory ? "▴" : "▾"} Historial ({history.length})
                 </button>
                 {showHistory && (
                   <div className="tracker-history">
@@ -435,7 +562,9 @@ export default function ScoreTrackerPage({ onDashboard }) {
   // ── Playing ────────────────────────────────────────────────────────────────
   if (phase === "playing") {
     const roundNumber = rounds.length + 1;
-    const anyFlip7 = roundState.some(s => !s.busted && new Set(s.cards).size === 7 && s.cards.length === 7);
+    const isSkKing   = game.gameType === "bid";
+    const anyFlip7   = !isSkKing && roundState.some(s => !s.busted && new Set(s.cards).size === 7 && s.cards.length === 7);
+    const roundLabel = isSkKing ? `Ronda ${roundNumber}/${game.totalRounds}` : `Ronda ${roundNumber}`;
 
     return (
       <>
@@ -445,7 +574,7 @@ export default function ScoreTrackerPage({ onDashboard }) {
           <div className="tracker-header">
             <div>
               <span className="tracker-game-label">{game.icon} {game.name}</span>
-              <span className="tracker-round-label">Ronda {roundNumber}</span>
+              <span className="tracker-round-label">{roundLabel}</span>
             </div>
             <button className="btn btn-secondary" style={{ fontSize: "0.8rem", padding: "0.3rem 0.7rem" }} onClick={abandonGame}>Abandonar</button>
           </div>
@@ -460,10 +589,15 @@ export default function ScoreTrackerPage({ onDashboard }) {
                     <div style={{ width: `${Math.min((totals[i] / game.winTarget) * 100, 100)}%`, background: p.color }} />
                   </div>
                 )}
+                {isSkKing && (
+                  <div className="tracker-score-progress">
+                    <div style={{ width: `${Math.min((roundNumber / game.totalRounds) * 100, 100)}%`, background: p.color, opacity: 0.4 }} />
+                  </div>
+                )}
               </div>
             ))}
             <span style={{ fontSize: "0.75rem", color: "var(--color-text-soft)", alignSelf: "center", whiteSpace: "nowrap" }}>
-              Meta: {game.winTarget}
+              {game.winTarget ? `Meta: ${game.winTarget}` : `${game.totalRounds} rondas`}
             </span>
           </div>
 
@@ -471,10 +605,12 @@ export default function ScoreTrackerPage({ onDashboard }) {
             <div className="tracker-round-history">
               {rounds.slice(-3).map((r, ri) => (
                 <div key={ri} className="tracker-history-pill">
-                  <span style={{ fontWeight: 700, color: "var(--color-text-soft)", fontSize: "0.72rem" }}>R{rounds.length - (Math.min(rounds.length, 3) - 1 - ri)}</span>
+                  <span style={{ fontWeight: 700, color: "var(--color-text-soft)", fontSize: "0.72rem" }}>
+                    R{rounds.length - (Math.min(rounds.length, 3) - 1 - ri)}
+                  </span>
                   {r.scores.map((s, pi) => (
                     <span key={pi} style={{ color: players[pi]?.color, fontSize: "0.78rem" }}>
-                      {s.busted ? "✕" : `+${s.points}`}
+                      {isSkKing ? (s.points >= 0 ? `+${s.points}` : s.points) : (s.busted ? "✕" : `+${s.points}`)}
                     </span>
                   ))}
                 </div>
@@ -483,16 +619,24 @@ export default function ScoreTrackerPage({ onDashboard }) {
           )}
 
           <div className="tracker-columns">
-            {players.map((p, i) => (
-              <PlayerColumn
-                key={i}
-                player={p}
-                state={roundState[i] ?? initRoundState(1)[0]}
-                onChange={s => updateRoundState(i, s)}
-                game={game}
-                roundDone={false}
-              />
-            ))}
+            {players.map((p, i) =>
+              isSkKing ? (
+                <SkullKingPlayerColumn
+                  key={i} player={p}
+                  state={roundState[i] ?? { bid: 0, won: 0, bonuses: {} }}
+                  onChange={s => updateRoundState(i, s)}
+                  game={game} roundDone={false}
+                  roundNumber={roundNumber} extended={extended}
+                />
+              ) : (
+                <Flip7PlayerColumn
+                  key={i} player={p}
+                  state={roundState[i] ?? { cards: [], bonus: {}, x2: false, specials: [], busted: false }}
+                  onChange={s => updateRoundState(i, s)}
+                  game={game} roundDone={false}
+                />
+              )
+            )}
           </div>
 
           <div className="tracker-confirm-row">
@@ -545,7 +689,9 @@ export default function ScoreTrackerPage({ onDashboard }) {
                     <span style={{ fontWeight: 700, fontSize: "0.8rem", color: "var(--color-text-soft)" }}>R{ri + 1}</span>
                     {r.scores.map((s, pi) => (
                       <span key={pi} style={{ color: players[pi]?.color, fontSize: "0.82rem" }}>
-                        {players[pi]?.name}: {s.busted ? "✕" : `+${s.points}`}
+                        {players[pi]?.name}: {game.gameType === "bid"
+                          ? (s.points >= 0 ? `+${s.points}` : s.points)
+                          : (s.busted ? "✕" : `+${s.points}`)}
                       </span>
                     ))}
                   </div>

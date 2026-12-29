@@ -103,6 +103,7 @@ export default function Navbar({ onDashboard, onBack }) {
               )}
             </div>
 
+            <Link to="/reglas" onClick={closeAll}>📖 Reglas</Link>
             <Link to="/puntos" onClick={closeAll}>🎯 Puntajes</Link>
             <a href="/#reservar" onClick={closeAll}>Reservar</a>
           </nav>
@@ -193,6 +194,7 @@ export default function Navbar({ onDashboard, onBack }) {
                 ))}
               </div>
 
+              <Link to="/reglas" onClick={closeAll}>📖 Reglas</Link>
               <Link to="/puntos" onClick={closeAll}>🎯 Puntajes</Link>
               <a href="/#reservar" onClick={closeAll}>Reservar</a>
 
