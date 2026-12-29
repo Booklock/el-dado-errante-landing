@@ -3341,3 +3341,272 @@ section {
 /* Mini bonus/multiplier chips in round summary */
 .score-card-mini.bonus     { background: #10b981; }
 .score-card-mini.multiplier { background: #f59e0b; }
+
+/* ── Rules page ─────────────────────────────────────────────────────────── */
+.rules-page {
+  max-width: 820px;
+  margin: 0 auto;
+  padding: 1.5rem 1rem 4rem;
+  min-height: 70vh;
+}
+.rules-back {
+  display: inline-block;
+  margin-bottom: 1.25rem;
+  color: var(--color-text-soft);
+  font-size: 0.88rem;
+  text-decoration: none;
+}
+.rules-back:hover { color: var(--color-primary); }
+
+/* Index */
+.rules-index { padding-top: 1rem; }
+.rules-index-title { font-size: 2rem; margin: 0 0 0.25rem; }
+.rules-index-sub { color: var(--color-text-soft); margin: 0 0 2rem; font-size: 0.95rem; }
+.rules-game-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 1rem;
+}
+.rules-game-card {
+  background: var(--color-bg-card, #fff);
+  border: 1px solid var(--color-border, #f3f4f6);
+  border-radius: 14px;
+  padding: 1.5rem;
+  text-decoration: none;
+  color: var(--color-text);
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  transition: transform 0.15s, box-shadow 0.15s;
+}
+.rules-game-card:hover { transform: translateY(-2px); box-shadow: 0 6px 20px rgba(0,0,0,0.08); }
+.rules-game-icon { font-size: 2.5rem; line-height: 1; }
+.rules-game-card h2 { margin: 0; font-size: 1.3rem; }
+.rules-game-meta { font-size: 0.8rem; color: var(--color-text-soft); margin: 0; }
+.rules-game-summary { font-size: 0.88rem; color: var(--color-text-soft); margin: 0.25rem 0 0.5rem; flex: 1; }
+.rules-game-cta { font-size: 0.85rem; font-weight: 700; color: var(--color-primary); }
+
+/* Game rules page */
+.rules-content { display: flex; flex-direction: column; gap: 0; }
+.rules-hero {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  margin-bottom: 2rem;
+  padding-bottom: 1.5rem;
+  border-bottom: 1px solid var(--color-border, #f3f4f6);
+}
+.rules-hero-icon { font-size: 3.5rem; line-height: 1; }
+.rules-title { margin: 0 0 0.25rem; font-size: 2rem; }
+.rules-meta { margin: 0; font-size: 0.88rem; color: var(--color-text-soft); }
+
+.rules-section {
+  margin-bottom: 2rem;
+}
+.rules-section h2 {
+  font-size: 1.1rem;
+  margin: 0 0 0.75rem;
+  color: var(--color-primary);
+}
+.rules-section p { margin: 0; line-height: 1.6; }
+
+.rules-highlight {
+  background: color-mix(in srgb, var(--color-primary) 8%, transparent);
+  border: 1px solid color-mix(in srgb, var(--color-primary) 20%, transparent);
+  border-radius: 10px;
+  padding: 1rem 1.25rem;
+}
+
+/* Card list */
+.rules-card-list { display: flex; flex-direction: column; gap: 0.75rem; }
+.rules-card-item { display: flex; align-items: flex-start; gap: 0.9rem; }
+.rules-card-item > div p { margin: 0.15rem 0 0; font-size: 0.88rem; color: var(--color-text-soft); line-height: 1.5; }
+.rules-card-badge {
+  flex-shrink: 0;
+  padding: 0.3rem 0.6rem;
+  border-radius: 8px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  min-width: 56px;
+  text-align: center;
+  color: #fff;
+}
+.rules-card-badge.number    { background: var(--color-primary); }
+.rules-card-badge.special   { background: #1e293b; }
+.rules-card-badge.bonus     { background: #10b981; }
+.rules-card-badge.multiplier{ background: #f59e0b; }
+
+/* Score table */
+.rules-score-table { display: flex; flex-direction: column; border-radius: 8px; overflow: hidden; border: 1px solid var(--color-border, #f3f4f6); }
+.rules-score-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 0.55rem 0.9rem;
+  font-size: 0.88rem;
+  border-bottom: 1px solid var(--color-border, #f3f4f6);
+  gap: 1rem;
+}
+.rules-score-row:last-child { border-bottom: none; }
+.rules-score-row.header { font-weight: 700; background: var(--color-bg-card, #f9fafb); font-size: 0.82rem; }
+.rules-score-row.highlight { background: color-mix(in srgb, #10b981 8%, transparent); }
+.rules-score-row.danger    { background: color-mix(in srgb, #ef4444 8%, transparent); }
+.rules-score-row span:last-child { font-weight: 700; white-space: nowrap; }
+
+/* Hierarchy */
+.rules-hierarchy { display: flex; flex-direction: column; gap: 4px; }
+.rules-hierarchy-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 0.5rem 0.9rem;
+  border-radius: 8px;
+  border: 1px solid;
+  font-size: 0.88rem;
+}
+
+/* Steps & tips */
+.rules-steps { margin: 0; padding-left: 1.25rem; display: flex; flex-direction: column; gap: 0.5rem; }
+.rules-steps li { line-height: 1.6; }
+.rules-tips  { margin: 0; padding-left: 1.25rem; display: flex; flex-direction: column; gap: 0.4rem; }
+.rules-tips li { font-size: 0.9rem; color: var(--color-text-soft); line-height: 1.5; }
+
+/* Extension (details) */
+.rules-extension {
+  border: 1px solid var(--color-border, #f3f4f6);
+  border-radius: 10px;
+  padding: 1rem 1.25rem;
+  margin-bottom: 2rem;
+}
+.rules-extension summary {
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  font-weight: 700;
+  font-size: 1rem;
+  user-select: none;
+  list-style: none;
+}
+.rules-extension summary::-webkit-details-marker { display: none; }
+.rules-ext-badge {
+  background: #f59e0b;
+  color: #fff;
+  font-size: 0.72rem;
+  font-weight: 700;
+  padding: 0.15rem 0.5rem;
+  border-radius: 20px;
+}
+
+/* ── Skull King tracker ─────────────────────────────────────────────────── */
+.sk-player-col {
+  border-radius: 12px;
+  border: 1px solid var(--color-border, #f3f4f6);
+  background: var(--color-bg-card, #fff);
+  overflow: hidden;
+}
+.sk-player-col.sk-made   { border-color: #10b981; }
+.sk-player-col.sk-missed { border-color: #ef4444; }
+
+.sk-inputs { padding: 0.75rem; display: flex; flex-direction: column; gap: 0.6rem; }
+
+.sk-input-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem;
+}
+.sk-input-row label {
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--color-text-soft);
+}
+
+.sk-stepper {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+.sk-stepper button {
+  width: 34px;
+  height: 34px;
+  border-radius: 8px;
+  border: 1.5px solid var(--color-border, #e5e7eb);
+  background: var(--color-bg, #fff);
+  font-size: 1.1rem;
+  font-weight: 700;
+  cursor: pointer;
+  color: var(--color-text);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.1s;
+}
+.sk-stepper button:hover:not(:disabled) { background: var(--color-primary); border-color: var(--color-primary); color: #fff; }
+.sk-stepper button:disabled { opacity: 0.35; cursor: not-allowed; }
+.sk-stepper-val {
+  font-size: 1.3rem;
+  font-weight: 800;
+  min-width: 32px;
+  text-align: center;
+}
+
+.sk-bonus-section {
+  border-top: 1px solid var(--color-border, #f3f4f6);
+  padding-top: 0.6rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+.sk-bonus-label {
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--color-text-soft);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+.sk-bonus-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.82rem;
+}
+.sk-bonus-toggle {
+  font-size: 0.8rem;
+  font-weight: 700;
+  padding: 0.25rem 0.65rem;
+  border-radius: 20px;
+  border: 1.5px solid var(--color-border, #e5e7eb);
+  background: var(--color-bg, #fff);
+  cursor: pointer;
+  color: var(--color-text);
+  transition: all 0.15s;
+  white-space: nowrap;
+}
+.sk-bonus-toggle.active { background: #10b981; border-color: #10b981; color: #fff; }
+
+.sk-result-preview {
+  font-size: 0.8rem;
+  font-weight: 600;
+  padding: 0.4rem 0.5rem;
+  background: color-mix(in srgb, currentColor 8%, transparent);
+  border-radius: 8px;
+  line-height: 1.4;
+}
+
+.sk-round-done {
+  padding: 0.9rem 0.75rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.3rem;
+  text-align: center;
+}
+
+@media (max-width: 600px) {
+  .rules-hero-icon { font-size: 2.5rem; }
+  .rules-title { font-size: 1.5rem; }
+  .rules-game-grid { grid-template-columns: 1fr; }
+  .sk-bonus-row { font-size: 0.75rem; }
+}
